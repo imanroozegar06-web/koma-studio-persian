@@ -1,0 +1,141 @@
+name: Windows installer
+
+# One self-contained NSIS .exe for people who are not developers.
+# It packages the Electron app, the CPU Python sidecar (PyInstaller), and the
+# bundled Persian fonts. Model weights stay out of the installer and download
+# from the in-app model manager.
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+env:
+  BUN_VERSION: "1.4.0"
+  VITE_AUTH_DISABLED: "true"
+  VITE_BUG_REPORT_API_URL: "https://koma-studio.site/api/bug-reports"
+  MINI_BACKEND_ARTIFACTS_PUBKEY: "HdJwZKhP6eGVAVUrWh5QdYtlEPW5kzqsbD9xRNlN98w="
+  KOMA_MINI_BACKEND_ARTIFACTS_PUBKEY: "HdJwZKhP6eGVAVUrWh5QdYtlEPW5kzqsbD9xRNlN98w="
+  MINI_BACKEND_ACCELERATION_PROFILE: cpu
+  # Keep the PyInstaller output where electron-builder already copies it from.
+  # On a developer PC the build script prefers D:\; GitHub runners only have C:.
+  MINI_BACKEND_DIST_DIR: ../../packages/mini-backend/dist
+  MINI_BACKEND_BUILD_DIR: ../../packages/mini-backend/build
+  CSC_IDENTITY_AUTO_DISCOVERY: "false"
+  NODE_OPTIONS: "--max-old-space-size=5120"
+
+jobs:
+  installer:
+    name: Build Windows installer
+    runs-on: windows-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Free disk space
+        shell: pwsh
+        run: |
+          Write-Host "Free space before cleanup:"
+          Get-PSDrive -PSProvider FileSystem | Format-Table Name, @{n='FreeGB';e={[math]::Round($_.Free/1GB,1)}}
+          $remove = @(
+            "$env:ProgramFiles\Android",
+            "${env:ProgramFiles(x86)}\Android",
+            "$env:LOCALAPPDATA\Android",
+            "C:\Program Files (x86)\Microsoft Visual Studio\Installer",
+            "C:\Program Files\Microsoft SQL Server",
+            "C:\Program Files (x86)\Microsoft SQL Server"
+          )
+          foreach ($path in $remove) {
+            if (Test-Path $path) {
+              Write-Host "Removing $path"
+              Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction SilentlyContinue
+            }
+          }
+          Write-Host "Free space after cleanup:"
+          Get-PSDrive -PSProvider FileSystem | Format-Table Name, @{n='FreeGB';e={[math]::Round($_.Free/1GB,1)}}
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        run: python -m pip install --disable-pip-version-check uv
+
+      - name: Install JS dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build embedded CPU Python sidecar
+        working-directory: apps/electron
+        shell: bash
+        run: bun run build:mini
+
+      - name: Build application
+        working-directory: apps/electron
+        shell: bash
+        run: bun run build:app
+
+      - name: Build self-contained NSIS installer
+        working-directory: apps/electron
+        shell: bash
+        run: >
+          bunx electron-builder --win nsis --x64 --publish never
+          --config.forceCodeSigning=false
+          --config.directories.output=release-desktop/ci
+          -c.win.target=nsis
+          -c.compression=normal
+
+      - name: Show installer size
+        shell: pwsh
+        working-directory: apps/electron/release-desktop/ci
+        run: Get-ChildItem -Filter *.exe | Select-Object Name, @{n='SizeMB';e={[math]::Round($_.Length/1MB,1)}} | Format-List
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: koma-studio-windows-installer
+          path: apps/electron/release-desktop/ci/*.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish the installer to a GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          installers=(apps/electron/release-desktop/ci/*.exe)
+          if [ "${#installers[@]}" -eq 0 ]; then
+            echo "No installer was produced."
+            exit 1
+          fi
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            tag="${GITHUB_REF_NAME}"
+            title="KOMA Studio ${tag}"
+          else
+            tag="windows-installer-${GITHUB_RUN_NUMBER}"
+            title="KOMA Studio Windows installer (run ${GITHUB_RUN_NUMBER})"
+          fi
+          cat > release-notes.md <<'EOF'
+          Double-click the .exe to install KOMA Studio. No Bun, Node, or Python setup is required.
+
+          The installer includes the app, the CPU Python sidecar, and the Persian fonts (Vazirmatn and Lalezar).
+          Translation model weights download from inside the app the first time you pick a model.
+
+          This build is unsigned. Windows SmartScreen may say "Windows protected your PC". Choose More info, then Run anyway.
+
+          The bundled sidecar is the CPU build. NVIDIA CUDA is not included. Detection, OCR, and inpainting run on CPU unless a GPU runtime is installed later from the app.
+          EOF
+          sed -i 's/^[[:space:]]*//' release-notes.md
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" --clobber "${installers[@]}"
+          else
+            gh release create "$tag" --title "$title" --notes-file release-notes.md "${installers[@]}"
+          fi
+          echo "Release: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${tag}"
