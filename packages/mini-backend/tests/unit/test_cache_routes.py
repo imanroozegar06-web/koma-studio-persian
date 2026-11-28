@@ -31,6 +31,13 @@ except Exception as exc:  # pragma: no cover - optional runtime deps
 def _megabytes(count: int) -> bytes:
     return b"\x00" * (count * 1024 * 1024)
 
+
+def _checkpoint_stage_wal(stage: object) -> None:
+    connection = getattr(stage, "_conn")
+    lock = getattr(stage, "_lock")
+    with lock:
+        connection.execute("PRAGMA wal_checkpoint(FULL)")
+
 @unittest.skipIf(
     IMPORT_ERROR is not None,
     f"optional runtime dependencies missing: {IMPORT_ERROR}",
@@ -195,6 +202,10 @@ class CachePruneRouteTests(unittest.TestCase):
                 hd_strategy="resize",
             )
             time.sleep(0.03)
+        # WAL pages are not in the main file until a checkpoint. Prune commits,
+        # which can checkpoint, so measure both sides after the same checkpoint.
+        # Vacuum is what would shrink the file; prune must not.
+        _checkpoint_stage_wal(stage)
         file_bytes_before = self.client.get("/diagnostics/cache-usage").json()[
             "stage_store"
         ]["file_size_bytes"]
@@ -204,7 +215,9 @@ class CachePruneRouteTests(unittest.TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
+        _checkpoint_stage_wal(stage)
         after = self.client.get("/diagnostics/cache-usage").json()
+        self.assertGreaterEqual(file_bytes_before, 1024 * 1024)
         self.assertEqual(after["stage_store"]["file_size_bytes"], file_bytes_before)
         self.assertNotIn("file_size_bytes_before", response.json())
 

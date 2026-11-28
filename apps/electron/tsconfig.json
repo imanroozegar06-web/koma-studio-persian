@@ -25,5 +25,9 @@
     "noUnusedParameters": false,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["main.tsx", "lib", "electron", "tests", "scripts", "../../packages/interface/src", "../../packages/types/src"]
+  "include": ["main.tsx", "lib", "electron", "tests", "scripts", "../../packages/interface/src", "../../packages/types/src"],
+  "exclude": [
+    "../../packages/interface/src/**/*.test.ts",
+    "../../packages/interface/src/**/*.test.tsx"
+  ]
 }
