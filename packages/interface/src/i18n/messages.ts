@@ -40,6 +40,7 @@ const isTranslationCatalog = (value: unknown): value is TranslationCatalog => {
 
 const lazyCatalogLoaders = {
   ar: () => import("@/i18n/langs/ar").then((module) => module.arMessages),
+  fa: () => import("@/i18n/langs/fa").then((module) => module.faMessages),
   de: () => import("@/i18n/langs/de").then((module) => module.deMessages),
   es: () => import("@/i18n/langs/es").then((module) => module.esMessages),
   fr: () => import("@/i18n/langs/fr").then((module) => module.frMessages),

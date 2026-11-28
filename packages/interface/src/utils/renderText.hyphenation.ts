@@ -2,6 +2,7 @@ import {
   segmentText,
   splitGraphemes,
 } from "@/utils/renderText.unicode";
+import { isUnbreakableRtlToken } from "@/utils/rtlText";
 
 export interface TextMeasurer {
   measureText(text: string): Readonly<{ width: number }>;
@@ -311,6 +312,10 @@ export const getWordBreakOffsets = (
   token: string,
   language?: string,
 ): number[] => {
+  // Persian and Arabic words stay whole. ZWNJ (U+200C) is a half-space inside
+  // the word, not a line-break opportunity.
+  if (isUnbreakableRtlToken(token)) return [];
+
   const parts = splitTokenAffixes(token) ?? splitGenericTokenAffixes(token);
   if (!parts) return [];
 

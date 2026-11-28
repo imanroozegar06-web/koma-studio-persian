@@ -39,6 +39,7 @@ _LANGUAGE_REGISTRY: tuple[_Language, ...] = (
     _Language("Hungarian", "hu"),
     _Language("Finnish", "fi"),
     _Language("Arabic", "ar"),
+    _Language("Persian", "fa"),
 )
 
 _SOURCE_LANGUAGE_CODES: tuple[str, ...] = (
@@ -76,6 +77,7 @@ _TARGET_LANGUAGE_CODES: tuple[str, ...] = (
     "id",
     "fi",
     "ar",
+    "fa",
 )
 
 
@@ -106,6 +108,10 @@ _ALIAS_TO_CODE: Mapping[str, str] = {
     "automatic": "auto",
     "automatico": "auto",
     "detectar": "auto",
+    "fa-ir": "fa",
+    "fa-af": "fa",
+    "farsi": "fa",
+    "persian": "fa",
 }
 
 

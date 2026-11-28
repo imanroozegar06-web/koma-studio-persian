@@ -27,6 +27,8 @@ describe("normalizeLocale", () => {
     ["zh-SG", "zh"],
     ["de-AT", "de"],
     ["ar-SA", "ar"],
+    ["fa-IR", "fa"],
+    ["fa_AF", "fa"],
     ["xx-XX", null],
     ["pt-br!", null],
     ["en--US", null],
@@ -70,8 +72,10 @@ describe("locale fallbacks", () => {
     expect(toHtmlLang("pt-br")).toBe("pt-BR");
     expect(toHtmlLang("zh-tw")).toBe("zh-TW");
     expect(toHtmlLang("en")).toBe("en");
+    expect(toHtmlLang("fa")).toBe("fa-IR");
 
     expect(isRtlLocale("ar")).toBe(true);
+    expect(isRtlLocale("fa")).toBe(true);
     expect(isRtlLocale("en")).toBe(false);
   });
 });

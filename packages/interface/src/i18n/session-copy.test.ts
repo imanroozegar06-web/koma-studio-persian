@@ -13,6 +13,7 @@ const KEY = "auth.error.sessionExpired";
 
 const EXPECTED: Record<AppLocale, string> = {
   ar: "انتهت الجلسة. يرجى تسجيل الدخول مرة أخرى.",
+  fa: "نشست شما پایان یافته است. لطفاً دوباره وارد شوید.",
   de: "Sitzung abgelaufen. Bitte melden Sie sich erneut an.",
   en: "Session expired. Please sign in again.",
   es: "Sesión expirada. Inicie sesión nuevamente.",
@@ -29,8 +30,8 @@ const EXPECTED: Record<AppLocale, string> = {
 };
 
 describe("auth.error.sessionExpired catalog coverage", () => {
-  it("covers all 14 client locales", () => {
-    expect(SUPPORTED_LOCALES).toHaveLength(14);
+  it("covers all 15 client locales", () => {
+    expect(SUPPORTED_LOCALES).toHaveLength(15);
     expect(Object.keys(EXPECTED).sort()).toEqual([...SUPPORTED_LOCALES].sort());
   });
 

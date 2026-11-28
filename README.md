@@ -89,7 +89,7 @@ Yes. Vertical text (tategaki) is a first-class typesetting mode, and long-strip
 layouts are handled by the same pipeline with per-region control.
 
 **Which languages does it support?**
-The UI ships in 14 languages. OCR engines route by language family (Japanese,
+The UI ships in 15 languages. OCR engines route by language family (Japanese,
 Korean, Chinese, Russian, Latin scripts and more), and translation runs from and
 to the languages your chosen engine supports, offline or in the cloud.
 
@@ -170,7 +170,7 @@ bun run build              # turbo build
 ## Community & support
 
 - [Contributing](CONTRIBUTING.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md)
-- The UI ships in 14 languages. To help translate, see
+- The UI ships in 15 languages. To help translate, see
   [Translations](CONTRIBUTING.md#translations).
 - Discord: <https://discord.gg/tzaV2efD4e> · Website: <https://koma-studio.site/>
 - Bug reports and feature requests: [GitHub issues](https://github.com/klaus-2/koma-studio/issues)

@@ -493,6 +493,7 @@ export interface PsdTextLayerEntry {
   stylePresetId?: string | null;
   style: RenderTextStyle & {
     wrappedText?: string;
+    direction?: "ltr" | "rtl";
     computedFontSize?: number;
     computedLineHeight?: number;
     computedTextHeight?: number;

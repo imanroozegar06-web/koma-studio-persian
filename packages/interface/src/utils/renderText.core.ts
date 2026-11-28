@@ -15,6 +15,7 @@ import {
   resolveInlineStyleRuns,
   styleValuesEqual,
 } from "@/utils/renderTextStyleRanges";
+import { applyCanvasDirection, usesRtlLayout } from "@/utils/rtlText";
 import {
   isParagraphBreak,
   normalizeLineEndings,
@@ -81,7 +82,9 @@ export const buildCanvasFont = (
   const family = normalizeFontFamily(style.fontFamily)
     .replace(/["\\]/gu, "\\$&");
 
-  return `${style.italic ? "italic " : ""}${style.bold ? "bold " : ""}${fontSize}px "${family}", sans-serif`;
+  // Vazirmatn is the fallback for Arabic-script glyphs when the chosen
+  // family is a Latin comic font. Latin letters still come from `family`.
+  return `${style.italic ? "italic " : ""}${style.bold ? "bold " : ""}${fontSize}px "${family}", "Vazirmatn", sans-serif`;
 };
 
 export const cloneShadowLayers = (
@@ -185,6 +188,10 @@ export const compressGlyphSegments = (
       if (!currentStyle || pieces.length === 0) return;
 
       const text = pieces.join("");
+      applyCanvasDirection(
+        ctx,
+        usesRtlLayout(text, currentStyle.hyphenationLanguage) ? "rtl" : "ltr",
+      );
       ctx.font = buildCanvasFont(currentStyle, currentStyle.fontSize);
       segments.push({
         text,

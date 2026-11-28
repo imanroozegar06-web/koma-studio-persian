@@ -11,6 +11,7 @@ import {
   normalizeTextPathMode,
 } from "@/utils/renderText.core";
 import { measureHorizontalText } from "@/utils/renderText.measure.horizontal";
+import { usesRtlLayout } from "@/utils/rtlText";
 import {
   measureCircularText,
   measureVerticalText,
@@ -144,10 +145,13 @@ export const wrapAndMeasure = (
   ranges?: readonly RenderTextStyleRange[],
   styledAllowOverflow = false,
 ): RenderTextLayout | null => {
+  // Vertical tategaki and circular paths shape one glyph at a time, which
+  // splits Arabic letters into isolated forms. Persian and Arabic stay horizontal.
+  const rtl = usesRtlLayout(text, style.hyphenationLanguage);
   const measure =
-    normalizeTextPathMode(style.textPathMode) === "circular"
+    !rtl && normalizeTextPathMode(style.textPathMode) === "circular"
       ? measureCircularText
-      : normalizeTextOrientation(style.textOrientation) === "vertical"
+      : !rtl && normalizeTextOrientation(style.textOrientation) === "vertical"
         ? measureVerticalText
         : measureHorizontalText;
 

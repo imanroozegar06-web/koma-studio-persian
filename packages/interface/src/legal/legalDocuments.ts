@@ -39,7 +39,7 @@ export interface RegistrationLegalAcceptancePayload {
   contentVersion: string;
 }
 
-const LEGAL_CONTENT_BUNDLES = {
+const LEGAL_CONTENT_BUNDLES: Partial<Record<AppLocale, LegalContentBundle>> = {
   ar: legalContentAr,
   de: legalContentDe,
   en: legalContentEn,
@@ -54,7 +54,7 @@ const LEGAL_CONTENT_BUNDLES = {
   ru: legalContentRu,
   zh: legalContentZh,
   "zh-tw": legalContentZhTw,
-} satisfies Record<AppLocale, LegalContentBundle>;
+};
 
 const DEFAULT_WEBSITE_URL = "https://komastudio.com";
 
@@ -90,7 +90,11 @@ const resolveLegalBundle = (locale: AppLocale | string): LegalContentBundle => {
     }
   }
 
-  return LEGAL_CONTENT_BUNDLES[DEFAULT_APP_LOCALE];
+  const fallback = LEGAL_CONTENT_BUNDLES[DEFAULT_APP_LOCALE];
+  if (!fallback) {
+    throw new Error("English legal content is missing.");
+  }
+  return fallback;
 };
 
 const interpolate = (value: string): string =>

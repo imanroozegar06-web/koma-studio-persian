@@ -103,6 +103,7 @@ const InlineTextEditorSurface = ({ editor }: InlineTextEditorSurfaceProps) => {
       ref={editor.contentEditableRef}
       className={`koma-render-inline-editor${editor.canvasSelection ? ' koma-render-inline-editor--canvas-selection' : ''}`}
       contentEditable
+      dir={editor.contentEditableStyle.direction === 'rtl' ? 'rtl' : 'ltr'}
       role="textbox"
       tabIndex={0}
       aria-multiline="true"

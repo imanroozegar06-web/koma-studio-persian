@@ -27,6 +27,7 @@ import {
   wrapAndMeasureStyled,
 } from '../../../utils/renderText.measure';
 import type { RenderTextLayout } from '../../../utils/renderText.types';
+import { rtlAlignment, usesRtlLayout } from '../../../utils/rtlText';
 import type { TypographySessionSourceType } from '../../../typography/types';
 import { materializePageFile, resolvePagePreview } from '../../../utils/page-source';
 import { ensureDirectPageUrl } from './image-collection';
@@ -342,9 +343,11 @@ export function useDashboardPsdDownload({
         drawRenderedTextInRegion(layerCtx, [0, 0, width, height], layout, style, scaledShape);
         const outlineWidth = Math.max(0, style.outlineWidth || 0);
         const drawTopOffset = Math.max(0, (height - layout.textHeight) / 2) + outlineWidth;
-        const pointAnchorX = style.alignment === 'center'
+        const rtl = usesRtlLayout(text, style.hyphenationLanguage || targetLanguage);
+        const alignment = rtl ? rtlAlignment(style.alignment) : style.alignment;
+        const pointAnchorX = alignment === 'center'
           ? (width / 2)
-          : (style.alignment === 'right' ? Math.max(0, width - outlineWidth) : outlineWidth);
+          : (alignment === 'right' ? Math.max(0, width - outlineWidth) : outlineWidth);
         const pointAnchorBaselineOffset = drawTopOffset + layout.fontSize;
         const normalizedTarget = target === 'rendered' ? 'rendered' : target;
         const layerName = `${normalizedTarget}_text_${String(index + 1).padStart(3, '0')}`;
@@ -362,6 +365,9 @@ export function useDashboardPsdDownload({
           stylePresetId: region.stylePresetId ?? null,
           style: {
             ...style,
+            alignment,
+            textOrientation: rtl ? 'horizontal' : style.textOrientation,
+            direction: rtl ? 'rtl' : 'ltr',
             wrappedText: layout.wrappedText || text,
             computedFontSize: layout.fontSize,
             computedLineHeight: layout.lineHeight,

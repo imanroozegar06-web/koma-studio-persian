@@ -149,6 +149,13 @@ use `cargo-deny`) against `apps/tauri/src-tauri/` and append the output here.
 (commonly SIL OFL for open fonts). Verify the licenses of any font you ship in an installer or use in
 published work — several popular comic lettering fonts are **not** free for commercial use.
 
+Persian dialogue ships two SIL Open Font License families, with the licence text next to the files:
+
+| Family | Role | Files |
+| --- | --- | --- |
+| Vazirmatn | Default dialogue | `packages/interface/src/assets/fonts/persian/Vazirmatn-Regular.ttf`, `Vazirmatn-OFL.txt` |
+| Lalezar | Titles and sound effects | `packages/interface/src/assets/fonts/persian/Lalezar-Regular.ttf`, `Lalezar-OFL.txt` |
+
 ---
 
 ## Reporting a problem

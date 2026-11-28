@@ -13,6 +13,7 @@ import {
 } from "../utils/renderModePresets";
 import { DEFAULT_NATIVE_TEXT_EFFECT_PRESET_ID, isNativeTextEffectPresetId } from "./textEffects";
 import { migrateRenderSizeCatalog } from "../utils/renderSizeDefaults";
+import { seedPersianTypographyPresets } from "./persianPresetSeed";
 import { seedSfxPresets } from "./sfxPresetSeed";
 
 export const TYPOGRAPHY_PRESET_STORAGE_KEY = "koma-typography-presets-v1";
@@ -271,8 +272,12 @@ export const loadTypographyPresetState = (): TypographyPresetStateV1 => {
   if (typeof window === "undefined") return buildLegacyPresetState();
   migrateRenderSizeCatalog(TYPOGRAPHY_PRESET_STORAGE_KEY);
   const raw = parseJson<TypographyPresetStateV1>(window.localStorage.getItem(TYPOGRAPHY_PRESET_STORAGE_KEY));
-  if (raw === null) return sanitizeState(seedSfxPresets(buildLegacyPresetState()));
-  return sanitizeState(raw);
+  if (raw === null) {
+    return sanitizeState(
+      seedPersianTypographyPresets(seedSfxPresets(buildLegacyPresetState())),
+    );
+  }
+  return sanitizeState(seedPersianTypographyPresets(raw));
 };
 
 export const saveTypographyPresetState = (state: TypographyPresetStateV1): TypographyPresetStateV1 => {
