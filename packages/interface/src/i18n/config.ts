@@ -1,5 +1,6 @@
 export const SUPPORTED_LOCALES = [
   "ar",
+  "fa",
   "de",
   "en",
   "es",
@@ -22,10 +23,12 @@ export const LOCALE_STORAGE_KEY = "koma-studio.locale.v1";
 
 export const RTL_LOCALES: ReadonlySet<AppLocale> = new Set<AppLocale>([
   "ar",
+  "fa",
 ]);
 
 export const LOCALE_LABELS: Readonly<Record<AppLocale, string>> = Object.freeze({
   ar: "العربية",
+  fa: "فارسی",
   de: "Deutsch",
   en: "English",
   es: "Español",
@@ -116,6 +119,7 @@ export const dedupeLocales = (
 
 const localeFallbacks = {
   ar: ["ar", "en"],
+  fa: ["fa", "en"],
   de: ["de", "en"],
   en: ["en"],
   es: ["es", "en"],
@@ -145,6 +149,8 @@ export const resolveLocaleChain = (locale: AppLocale): AppLocale[] => [
 
 export const toHtmlLang = (locale: AppLocale): string => {
   switch (locale) {
+    case "fa":
+      return "fa-IR";
     case "pt-br":
       return "pt-BR";
     case "zh-tw":

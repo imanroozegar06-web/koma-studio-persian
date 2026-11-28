@@ -6,6 +6,7 @@ import type {
   TypographyStylePreset,
 } from '../../../typography/types';
 import type { RenderTextStyle } from '../../../utils/renderText';
+import { rtlAlignment, usesRtlLayout } from '../../../utils/rtlText';
 import {
   cloneRenderStyle,
   isTranslationNoteOverlayRegion,
@@ -250,6 +251,10 @@ export const useRenderTextPreviewSelection = ({
     [inlineEditorBaseStyle, inlineEditorDisplayScale],
   );
   const inlineEditorUsesCanvasSelection = inlineEditorLineBoxes.length > 0;
+  const inlineEditorRtl = usesRtlLayout(
+    inlineEditor?.value ?? '',
+    inlineEditorBaseStyle.hyphenationLanguage,
+  );
   const inlineEditorContentEditableStyle = useMemo<React.CSSProperties>(
     () => ({
       fontFamily: inlineEditorBaseStyle.fontFamily,
@@ -259,7 +264,11 @@ export const useRenderTextPreviewSelection = ({
       fontStyle: inlineEditorBaseStyle.italic ? 'italic' : 'normal',
       textTransform: inlineEditorBaseStyle.uppercase ? 'uppercase' : 'none',
       textDecoration: inlineEditorBaseStyle.underline ? 'underline' : 'none',
-      textAlign: inlineEditorLayoutFrame.textAlign,
+      direction: inlineEditorRtl ? 'rtl' : 'ltr',
+      unicodeBidi: 'plaintext',
+      textAlign: inlineEditorRtl
+        ? rtlAlignment(inlineEditorLayoutFrame.textAlign)
+        : inlineEditorLayoutFrame.textAlign,
       paddingTop: `${inlineEditorLayoutFrame.paddingTop}px`,
       paddingLeft: `${inlineEditorLayoutFrame.paddingLeft}px`,
       paddingRight: `${inlineEditorLayoutFrame.paddingRight}px`,
@@ -283,6 +292,7 @@ export const useRenderTextPreviewSelection = ({
       inlineEditorBaseStyle,
       inlineEditorLayoutFrame,
       inlineEditorPaint,
+      inlineEditorRtl,
       inlineEditorUsesCanvasSelection,
     ],
   );

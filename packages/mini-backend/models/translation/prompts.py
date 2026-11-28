@@ -16,6 +16,35 @@ def _language_label(language: str, *, allow_auto: bool) -> str:
     return get_language_label(normalized)
 
 
+_ZWNJ = "\u200c"
+
+
+def persian_typesetting_guidance(target_language: str) -> str:
+    """Colloquial fa-IR rules shared by every LLM translator prompt."""
+
+    normalized = normalize_language_code(
+        target_language, default="en", allow_auto=False
+    )
+    if normalized != "fa":
+        return ""
+    want = f"می{_ZWNJ}خواهم"
+    books = f"کتاب{_ZWNJ}ها"
+    return (
+        "PERSIAN (FARSI, fa-IR) DIALOGUE RULES:\n"
+        "- Write natural, colloquial Persian comic dialogue, the way a character would say the line, "
+        "not formal prose and not a word-for-word gloss.\n"
+        "- Use the zero-width non-joiner (ZWNJ, U+200C) as the Persian half-space. "
+        f"Write {want} and {books}. Do not write می خواهم, میخواهم, کتاب ها, or کتابها.\n"
+        "- Never delete a ZWNJ and never replace it with a normal space or a hyphen.\n"
+        "- Keep each bubble short enough to typeset. Prefer one or two short lines. "
+        "Break only at spaces, never inside a word and never on a ZWNJ.\n"
+        "- Return exactly one translation for each input id. Do not merge, drop, or renumber ids.\n"
+        "- When the context includes a glossary or an earlier translation of the same line, "
+        "copy that Persian wording exactly, including every ZWNJ.\n"
+        "- The text field is horizontal Persian. Do not use vertical CJK layout, ruby, or Latin transliteration.\n"
+    )
+
+
 def _notes_mode_instruction(
     target_language: str, translation_notes_enabled: bool
 ) -> str:
@@ -61,6 +90,7 @@ def _llm_system_prompt(
             "\n6. Never place notes or explanations inside text.\n\n"
             f"Source language context: {source_label}.\n"
             f"Target language: {target_label}.\n"
+            f"{persian_typesetting_guidance(target_language)}"
         )
 
     source_label = _language_label(source_language, allow_auto=True)
@@ -110,6 +140,7 @@ def _llm_system_prompt(
         f"- If the text is already in {target_label}, keep it as is.\n"
         "- If the text is unreadable or genuine gibberish, return it as is and leave `notes` empty unless a minimal clarifying note is truly justified.\n\n"
         f"Source language context: {source_label}.\n\n"
+        f"{persian_typesetting_guidance(target_language)}"
         "FINAL INSTRUCTION:\n"
         "Translate the provided items following every rule above."
     )

@@ -1,6 +1,7 @@
 import { APP_WEBFONT_FAMILIES } from "../constants/app-webfonts";
 import { DEFAULT_RENDER_FONT_FAMILIES } from "../constants/dashboard.constants";
 import { desktopBridge } from "../lib/desktop-bridge";
+import { BUNDLED_RENDER_FONT_FAMILIES } from "./rtlText";
 
 export type FontCatalogSource = {
   osFamilies: readonly string[];
@@ -31,6 +32,7 @@ export const buildFontCatalog = (source: FontCatalogSource): string[] => {
   };
 
   APP_WEBFONT_FAMILIES.forEach(addFamily);
+  BUNDLED_RENDER_FONT_FAMILIES.forEach(addFamily);
   source.osFamilies.forEach(addFamily);
   source.customFamilies.forEach(addFamily);
   source.fallbackFamilies.forEach(addFamily);

@@ -15,7 +15,13 @@ import {
   cloneRenderTextStyleRanges,
   styleValuesEqual,
 } from "./renderTextStyleRanges";
-import { getRenderModePresetStyle, normalizeDetectedRenderMode } from "./renderModes";
+import { getRenderModePresetStyle, normalizeDetectedRenderMode, resolveRenderTextMode } from "./renderModes";
+import {
+  isPersianLanguage,
+  LALEZAR_FAMILY,
+  rtlAlignment,
+  VAZIRMATN_FAMILY,
+} from "./rtlText";
 import { isRegionFieldLocked, normalizeRegionLockFields } from "./region-lock";
 
 const clampNumber = (num: number, min: number, max: number): number =>
@@ -703,6 +709,17 @@ export const applyRenderDefaultsToRegion = (
     hyphenationEnabled: region.renderStyle?.hyphenationEnabled ?? false,
     hyphenationLanguage: normalizedTargetLanguage || undefined,
   };
+  if (isPersianLanguage(normalizedTargetLanguage)) {
+    resolvedStyle.textOrientation = "horizontal";
+    resolvedStyle.textPathMode = "normal";
+    resolvedStyle.alignment = rtlAlignment(resolvedStyle.alignment);
+    const family = resolvedStyle.fontFamily.trim();
+    const generic = family.length === 0 || family === "Arial" || family === "sans-serif";
+    if (generic && !styleLocked) {
+      const mode = resolveRenderTextMode(region);
+      resolvedStyle.fontFamily = mode === "text_sfx" ? LALEZAR_FAMILY : VAZIRMATN_FAMILY;
+    }
+  }
   return {
     ...region,
     detectedRenderMode: region.detectedRenderMode ?? "text_bubble",

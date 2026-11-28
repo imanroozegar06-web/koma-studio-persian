@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Protocol, cast
 
 from core.languages import get_language_label
+from models.translation.prompts import persian_typesetting_guidance
 from models.translation.base_translator import (
     TranslationInputRegion,
     TranslationRequest,
@@ -152,6 +153,9 @@ class GGUFLocalTranslator(LocalTranslatorBase):
             source_language=get_language_label(request.source_language),
             target_language=get_language_label(request.target_language),
         )
+        persian_guidance = persian_typesetting_guidance(request.target_language)
+        if persian_guidance:
+            system_prompt = f"{system_prompt}\n{persian_guidance}"
         output = self._llm.create_chat_completion(
             messages=[
                 {"role": "system", "content": system_prompt},

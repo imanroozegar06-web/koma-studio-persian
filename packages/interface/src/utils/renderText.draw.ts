@@ -7,6 +7,11 @@ import type {
   RenderTextPlacementSegment,
 } from "./renderText.types";
 import {
+  applyCanvasDirection,
+  rtlAlignment,
+  usesRtlLayout,
+} from "./rtlText";
+import {
   applyOpacityToColor,
   buildCanvasFont,
   normalizeOpacity,
@@ -79,6 +84,10 @@ export const drawStyledSegment = (
   };
 
   ctx.save();
+  applyCanvasDirection(
+    ctx,
+    usesRtlLayout(segment.text, segment.style.hyphenationLanguage) ? "rtl" : "ltr",
+  );
   ctx.font = buildCanvasFont(style, style.fontSize);
   ctx.textAlign = align;
   ctx.textBaseline = baseline;
@@ -185,7 +194,11 @@ export const drawRenderedTextInRegion = (
   const effectIntensity = Math.min(Math.max(Number(style.textEffectIntensity ?? 1), 0), 2);
   const innerBox = resolveInnerBoxOffset(bbox, shape);
 
+  const rtl = usesRtlLayout(layout.wrappedText || layout.lines.join("\n"), style.hyphenationLanguage);
+  const horizontalAlignment = rtl ? rtlAlignment(style.alignment) : style.alignment;
+
   ctx.save();
+  applyCanvasDirection(ctx, rtl ? "rtl" : "ltr");
   if (hasRotation || hasSkew) {
     ctx.translate(x1 + (boxWidth / 2), y1 + (boxHeight / 2));
     if (hasRotation) {
@@ -223,7 +236,7 @@ export const drawRenderedTextInRegion = (
     (placement) => (placement.segments?.length ?? 0) > 0,
   );
 
-  if (normalizeTextPathMode(style.textPathMode) === "circular") {
+  if (!rtl && normalizeTextPathMode(style.textPathMode) === "circular") {
     const normalizedShape = normalizeShape(shape, boxWidth, boxHeight);
     const innerBox = normalizedShape?.innerBox ?? [0, 0, boxWidth, boxHeight];
     const innerWidth = Math.max(1, innerBox[2] - innerBox[0] - (outlineWidth * 2));
@@ -276,12 +289,12 @@ export const drawRenderedTextInRegion = (
     return;
   }
 
-  if (style.textOrientation === "vertical") {
+  if (!rtl && style.textOrientation === "vertical") {
     const drawTop = localY1 + Math.max(0, (boxHeight - layout.textHeight) / 2) + outlineWidth;
     const horizontalOffset =
-      style.alignment === "center"
+      horizontalAlignment === "center"
         ? Math.max(0, (boxWidth - layout.textWidth) / 2)
-        : (style.alignment === "right" ? Math.max(0, boxWidth - layout.textWidth) : 0);
+        : (horizontalAlignment === "right" ? Math.max(0, boxWidth - layout.textWidth) : 0);
     const drawLeft = localX1 + horizontalOffset + outlineWidth;
     const columns = layout.lines.length > 0 ? layout.lines : [""];
     const contentWidth = Math.max(1, layout.textWidth - (outlineWidth * 2));
@@ -324,9 +337,9 @@ export const drawRenderedTextInRegion = (
     return;
   }
 
-  if (style.alignment === "center") {
+  if (horizontalAlignment === "center") {
     ctx.textAlign = "center";
-  } else if (style.alignment === "right") {
+  } else if (horizontalAlignment === "right") {
     ctx.textAlign = "right";
   } else {
     ctx.textAlign = "left";
@@ -341,10 +354,35 @@ export const drawRenderedTextInRegion = (
       const placement = layout.placements[index]!;
       const lineY = drawTop + placement.y;
       const segments = placement.segments ?? [];
+      if (rtl) {
+        let cursorX = localX1 + placement.x + placement.availableWidth;
+        if (horizontalAlignment === "center") {
+          cursorX = localX1 + placement.x + (placement.availableWidth + placement.measuredWidth) / 2;
+        } else if (horizontalAlignment === "left") {
+          cursorX = localX1 + placement.x + placement.measuredWidth;
+        }
+        segments.forEach((segment) => {
+          drawStyledSegment(
+            ctx,
+            segment,
+            cursorX,
+            lineY,
+            localX1,
+            localY1,
+            boxWidth,
+            boxHeight,
+            "right",
+            "top",
+            lineThickness,
+            true,
+          );
+          cursorX -= segment.measuredWidth;
+        });
+      } else {
       let cursorX = localX1 + placement.x;
-      if (style.alignment === "center") {
+      if (horizontalAlignment === "center") {
         cursorX += placement.availableWidth / 2 - placement.measuredWidth / 2;
-      } else if (style.alignment === "right") {
+      } else if (horizontalAlignment === "right") {
         cursorX += placement.availableWidth - placement.measuredWidth;
       }
       segments.forEach((segment) => {
@@ -364,6 +402,7 @@ export const drawRenderedTextInRegion = (
         );
         cursorX += segment.measuredWidth;
       });
+      }
     }
     ctx.restore();
     return;
@@ -391,9 +430,9 @@ export const drawRenderedTextInRegion = (
         const placement = layout.placements[index]!;
         const lineY = drawTop + placement.y + offsetY;
         let drawX = localX1 + placement.x + offsetX;
-        if (style.alignment === "center") {
+        if (horizontalAlignment === "center") {
           drawX = localX1 + placement.x + (placement.availableWidth / 2) + offsetX;
-        } else if (style.alignment === "right") {
+        } else if (horizontalAlignment === "right") {
           drawX = localX1 + placement.x + placement.availableWidth + offsetX;
         }
         ctx.fillText(placement.text, drawX, lineY);
@@ -421,9 +460,9 @@ export const drawRenderedTextInRegion = (
             const lineY = drawTop + placement.y + offsetY;
             const jitterX = Math.sin((layerIndex + 1) * 1.15 + index * 0.75) * offsetXAmplitude;
             let drawX = localX1 + placement.x + jitterX;
-            if (style.alignment === "center") {
+            if (horizontalAlignment === "center") {
               drawX = localX1 + placement.x + (placement.availableWidth / 2) + jitterX;
-            } else if (style.alignment === "right") {
+            } else if (horizontalAlignment === "right") {
               drawX = localX1 + placement.x + placement.availableWidth + jitterX;
             }
             ctx.fillText(placement.text, drawX, lineY);
@@ -561,9 +600,9 @@ export const drawRenderedTextInRegion = (
         const placement = layout.placements[index]!;
         const lineY = drawTop + placement.y + layer.offsetY;
         let drawX = localX1 + placement.x + layer.offsetX;
-        if (style.alignment === "center") {
+        if (horizontalAlignment === "center") {
           drawX = localX1 + placement.x + (placement.availableWidth / 2) + layer.offsetX;
-        } else if (style.alignment === "right") {
+        } else if (horizontalAlignment === "right") {
           drawX = localX1 + placement.x + placement.availableWidth + layer.offsetX;
         }
         ctx.fillText(placement.text, drawX, lineY);
@@ -598,9 +637,9 @@ export const drawRenderedTextInRegion = (
     const placement = layout.placements[index]!;
     const lineY = drawTop + placement.y;
     let drawX = localX1 + placement.x;
-    if (style.alignment === "center") {
+    if (horizontalAlignment === "center") {
       drawX = localX1 + placement.x + (placement.availableWidth / 2);
-    } else if (style.alignment === "right") {
+    } else if (horizontalAlignment === "right") {
       drawX = localX1 + placement.x + placement.availableWidth;
     }
     if (outlineWidth > 0) {
@@ -613,9 +652,9 @@ export const drawRenderedTextInRegion = (
     if (style.underline && placement.text.trim().length > 0) {
       const underlineY = lineY + layout.lineHeight - Math.max(1, Math.round(layout.fontSize * 0.16));
       let underlineStartX = drawX;
-      if (style.alignment === "center") {
+      if (horizontalAlignment === "center") {
         underlineStartX -= placement.measuredWidth / 2;
-      } else if (style.alignment === "right") {
+      } else if (horizontalAlignment === "right") {
         underlineStartX -= placement.measuredWidth;
       }
       ctx.globalAlpha = textOpacity;

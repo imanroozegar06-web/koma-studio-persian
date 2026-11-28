@@ -14,6 +14,7 @@ import {
   withCanvasState,
 } from "@/utils/renderText.core";
 import { getWordBreakOffsets } from "@/utils/renderText.hyphenation";
+import { applyCanvasDirection, usesRtlLayout } from "@/utils/rtlText";
 import { isBreakableWhitespace } from "@/utils/renderText.unicode";
 import {
   createMeasuredLayout,
@@ -68,6 +69,10 @@ export const measureHorizontalText = (
   enforceBounds = true,
 ): RenderTextLayout | null =>
   withCanvasState(ctx, () => {
+    applyCanvasDirection(
+      ctx,
+      usesRtlLayout(text, style.hyphenationLanguage) ? "rtl" : "ltr",
+    );
     const box = createMeasurementBox(
       ctx,
       text,

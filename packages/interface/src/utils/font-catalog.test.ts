@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { APP_WEBFONT_FAMILIES } from "../constants/app-webfonts";
+import { BUNDLED_RENDER_FONT_FAMILIES } from "./rtlText";
 import { DEFAULT_RENDER_FONT_FAMILIES } from "../constants/dashboard.constants";
 import type { IDesktopFontEntry } from "@/types";
 import {
@@ -72,6 +73,8 @@ describe("buildFontCatalog", () => {
     const catalog = buildFontCatalog(desktopSource({ osFamilies: ["Arial"] }));
 
     expect(catalog).not.toContain("Comic Sans MS");
+    expect(catalog).toContain("Vazirmatn");
+    expect(catalog).toContain("Lalezar");
   });
 
   it("dedupes case-insensitively and keeps the first-seen casing", () => {
@@ -132,7 +135,9 @@ describe("buildFontCatalog", () => {
       desktopSource({ osFamilies: ["", "   ", "\t"], customFamilies: [" "] }),
     );
 
-    expect(catalog).toHaveLength(APP_WEBFONT_FAMILIES.length);
+    expect(catalog).toHaveLength(
+      APP_WEBFONT_FAMILIES.length + BUNDLED_RENDER_FONT_FAMILIES.length,
+    );
     for (const family of catalog) {
       expect(family.trim()).toBe(family);
       expect(family.length).toBeGreaterThan(0);

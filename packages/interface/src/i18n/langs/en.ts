@@ -3956,6 +3956,7 @@ export const enMessages = {
   'aioStage.lang.id': 'Indonesian',
   'aioStage.lang.fi': 'Finnish',
   'aioStage.lang.ar': 'Arabic',
+  'aioStage.lang.fa': 'Persian',
   'splitter.warning.noIntermediateCuts': 'No intermediate cuts were found.',
   'splitter.warning.segmentTooSmall':
     'A segment is smaller than the configured minimum height.',

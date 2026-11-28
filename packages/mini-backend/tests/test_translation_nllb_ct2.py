@@ -28,12 +28,16 @@ EXPECTED_CODES: dict[str, str] = {
     "ja": "jpn_Jpan",
     "pt-br": "por_Latn",
     "zh-tw": "zho_Hant",
+    "fa": "pes_Arab",
 }
 _TOKEN_IDS: dict[str, int] = {
     "eng_Latn": 101,
     "por_Latn": 102,
     "out": 103,
     "text": 104,
+    "pes_Arab": 105,
+    "jpn_Jpan": 106,
+    "zho_Hant": 107,
 }
 _ID_TO_TOKEN: dict[int, str] = {token_id: token for token, token_id in _TOKEN_IDS.items()}
 

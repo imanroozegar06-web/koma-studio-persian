@@ -111,6 +111,7 @@ class TextLayerStyle(BaseModel):
     )
     line_spacing: float = Field(default=1, alias="lineSpacing", ge=0, le=100)
     alignment: Literal["left", "center", "right"] = "left"
+    direction: Literal["ltr", "rtl"] = "ltr"
     bold: bool = False
     italic: bool = False
     underline: bool = False
@@ -132,6 +133,14 @@ class TextLayerStyle(BaseModel):
         ge=-300_000,
         le=300_000,
     )
+
+    @field_validator("direction", mode="before")
+    @classmethod
+    def normalize_direction(cls, value: object) -> object:
+        if isinstance(value, str):
+            normalized = value.strip().lower()
+            return "rtl" if normalized in {"rtl", "right-to-left", "rl"} else "ltr"
+        return "ltr" if value is None else value
 
     @field_validator("alignment", mode="before")
     @classmethod
@@ -393,6 +402,13 @@ _SCRIPT: Final = r"""
                     : style.alignment === "right"
                         ? Justification.RIGHT
                         : Justification.LEFT;
+            });
+            optional(function () {
+                if (style.direction === "rtl") {
+                    text.direction = Direction.DIR_RIGHT_TO_LEFT;
+                } else {
+                    text.direction = Direction.DIR_LEFT_TO_RIGHT;
+                }
             });
             optional(function () {
                 text.fauxBold = style.bold && !(fontApplied && resolved.bold);

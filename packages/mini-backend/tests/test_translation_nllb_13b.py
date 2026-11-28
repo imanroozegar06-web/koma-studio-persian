@@ -38,12 +38,14 @@ EXPECTED_CODES: dict[str, str] = {
     "ja": "jpn_Jpan",
     "pt-br": "por_Latn",
     "zh-tw": "zho_Hant",
+    "fa": "pes_Arab",
 }
 _TOKEN_IDS: dict[str, int] = {
     "eng_Latn": 100,
     "por_Latn": 101,
     "jpn_Jpan": 102,
     "zho_Hant": 103,
+    "pes_Arab": 104,
 }
 
 
